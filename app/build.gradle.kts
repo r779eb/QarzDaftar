@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -15,7 +17,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        val props = java.util.Properties()
+        val props = Properties()
         val localPropsFile = rootProject.file("local.properties")
         if (localPropsFile.exists()) {
             props.load(localPropsFile.inputStream())
