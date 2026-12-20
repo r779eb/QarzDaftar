@@ -1,0 +1,41 @@
+name: APK yig'ish
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodni olish
+        uses: actions/checkout@v4
+
+      - name: JDK 17 ni sozlash
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Android SDK ni sozlash
+        uses: android-actions/setup-android@v3
+
+      - name: local.properties yaratish (SDK yo'li + Groq kaliti)
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}" >> local.properties
+
+      - name: Gradle 8.5 ni o'rnatish
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+
+      - name: APK yig'ish (debug)
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK ni saqlash
+        uses: actions/upload-artifact@v4
+        with:
+          name: QarzDaftar-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
