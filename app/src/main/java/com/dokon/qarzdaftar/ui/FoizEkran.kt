@@ -50,7 +50,11 @@ fun FoizEkran(viewModel: AppViewModel) {
             items(mijozlar, key = { it.id }) { mijoz ->
                 ListItem(
                     headlineContent = { Text(mijoz.ism) },
-                    supportingContent = { Text("${summaniFormatlash(mijoz.summa)} so'm — ${"%.0f".format(mijoz.foizStavka)}% (${mijoz.turi})") },
+                    supportingContent = { Text(run {
+    val foizSumma = mijoz.summa * mijoz.foizStavka / 100.0
+    val jami = mijoz.summa + foizSumma
+    "${summaniFormatlash(mijoz.summa)} so'm + ${summaniFormatlash(foizSumma)} (${"%.0f".format(mijoz.foizStavka)}%, ${mijoz.turi}) = ${summaniFormatlash(jami)} so'm"
+}) },
                     modifier = Modifier.clickable { tanlanganMijoz = mijoz }
                 )
                 HorizontalDivider()
@@ -135,7 +139,11 @@ fun FoizEkran(viewModel: AppViewModel) {
             text = {
                 Column {
                     Text("Asosiy summa: ${summaniFormatlash(mijoz.summa)} so'm")
-                    Text("Stavka: ${"%.1f".format(mijoz.foizStavka)}% (${mijoz.turi})")
+                    val foizSumma = mijoz.summa * mijoz.foizStavka / 100.0
+val jami = mijoz.summa + foizSumma
+Text("Stavka: ${"%.1f".format(mijoz.foizStavka)}% (${mijoz.turi})")
+Text("Foiz summasi: +${summaniFormatlash(foizSumma)} so'm")
+Text("Foiz bilan jami: ${summaniFormatlash(jami)} so'm")
                     Spacer(Modifier.height(8.dp))
                     Text("To'langan foizlar:")
                     tolovlar.forEach { Text("- ${summaniFormatlash(it.summa)} so'm") }
