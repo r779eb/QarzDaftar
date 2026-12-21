@@ -6,10 +6,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import com.dokon.qarzdaftar.viewmodel.AppViewModel
 import com.dokon.qarzdaftar.viewmodel.YozishHolati
-import kotlinx.coroutines.launch
 
 @Composable
 fun AsosiyEkran(
@@ -20,7 +18,6 @@ fun AsosiyEkran(
     val qarzdorlar by viewModel.qarzdorlar.collectAsState()
     val tekshirilmaganlar by viewModel.tekshirilmaganlar.collectAsState()
     val qoldiqlar = remember { mutableStateMapOf<Long, Double>() }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(qarzdorlar) {
         qarzdorlar.forEach { q ->
@@ -79,13 +76,6 @@ fun AsosiyEkran(
                 viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
             }
         },
-        onOvozniOchirish = { ovozId ->
-            val yozuv = tekshirilmaganlar.find { it.id == ovozId }
-            if (yozuv != null) {
-                scope.launch {
-                    viewModel.tasdiqlashniBekorQilish(yozuv.audioFile)
-                }
-            }
-        }
+        onOvozniOchirish = { _ -> }
     )
 }
