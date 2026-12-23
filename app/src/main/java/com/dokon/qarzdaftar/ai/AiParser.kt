@@ -40,7 +40,10 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 }
 """
 
-    suspend fun audioniMatngaOtkazish(audioFile: File): String? = withContext(Dispatchers.IO) {
+    suspend fun audioniMatngaOtkazish(audioFile: File): Pair<String?, String?> = withContext(Dispatchers.IO) {
+        if (BuildConfig.GROQ_API_KEY.isBlank()) {
+            return@withContext null to "GROQ_API_KEY bo'sh (APK kalitsiz yig'ilgan)"
+        }
         try {
             val boundary = "----QarzDaftar${UUID.randomUUID()}"
             val conn = (URL(WHISPER_URL).openConnection() as HttpURLConnection).apply {
@@ -65,7 +68,7 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 
             yozish("--$boundary\r\n")
             yozish("Content-Disposition: form-data; name=\"file\"; filename=\"${audioFile.name}\"\r\n")
-            yozish("Content-Type: audio/mp4\r\n\r\n")
+            yozish("Content-Type: audio/m4a\r\n\r\n")
             out.write(audioFile.readBytes())
             yozish("\r\n--$boundary--\r\n")
             out.flush()
@@ -73,12 +76,17 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 
             val kod = conn.responseCode
             val oqiladigan = if (kod in 200..299) conn.inputStream else conn.errorStream
-            val javob = oqiladigan.bufferedReader().use { it.readText() }
+            val javob = oqiladigan?.bufferedReader()?.use { it.readText() } ?: ""
             conn.disconnect()
 
-            if (kod in 200..299) JSONObject(javob).optString("text").takeIf { it.isNotBlank() } else null
+            if (kod in 200..299) {
+                val matn = JSONObject(javob).optString("text").takeIf { it.isNotBlank() }
+                if (matn != null) matn to null else null to "Ovoz bo'sh qaytdi"
+            } else {
+                null to "STT xatosi ($kod): ${javob.take(80)}"
+            }
         } catch (e: Exception) {
-            null
+            null to "Tarmoq xatosi: ${e.message ?: e.javaClass.simpleName}"
         }
     }
 
@@ -136,8 +144,10 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
     }
 
     suspend fun audioniToliqIshlash(audioFile: File): AiNatija {
-        val matn = audioniMatngaOtkazish(audioFile)
-            ?: return AiNatija(muvaffaqiyatli = false, xato = "Internet yo'q yoki STT xatosi")
+        val (matn, xato) = audioniMatngaOtkazish(audioFile)
+        if (matn == null) {
+            return AiNatija(muvaffaqiyatli = false, xato = xato ?: "STT xatosi")
+        }
         return matndanAjratish(matn)
     }
 }
