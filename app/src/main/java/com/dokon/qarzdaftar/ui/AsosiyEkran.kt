@@ -1,11 +1,24 @@
 package com.dokon.qarzdaftar.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.dokon.qarzdaftar.viewmodel.AppViewModel
 import com.dokon.qarzdaftar.viewmodel.YozishHolati
 
@@ -25,7 +38,10 @@ fun AsosiyEkran(
         }
     }
 
+    val yozilmoqda = holat is YozishHolati.Yozilmoqda
     val ovozHolatMatni = when (val h = holat) {
+        is YozishHolati.Yozilmoqda -> "Ovoz yozilmoqda... To'xtatishni bosing"
+        is YozishHolati.Ishlanmoqda -> "Ovoz tahlil qilinmoqda..."
         is YozishHolati.Xato -> h.sabab
         else -> null
     }
@@ -55,27 +71,59 @@ fun AsosiyEkran(
         }
     }
 
-    QarzEkran(
-        qarzlar = uiQarzlar,
-        tekshirilmaganOvozlar = uiOvozlar,
-        ovozHolatMatni = ovozHolatMatni,
-        onOvozBosildi = mikrofonSorash,
-        onQoldaQarzQoshish = { ism, summa, bolim, _ ->
-            val yozuv = tekshirilmaganlar.firstOrNull()
-            if (yozuv != null) {
-                viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
+    Column {
+        if (yozilmoqda) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Ovoz yozilmoqda...",
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = { viewModel.yozishniToxtatish() }) {
+                        Text("To'xtatish")
+                    }
+                }
             }
-        },
-        onTolovQabulQilish = { id, summa ->
-            viewModel.tolovQoshish(id, summa.toDouble())
-        },
-        onQarzniOchirish = { _ -> },
-        onOvozniMatngaOtqazish = { ovozId, ism, summa, bolim, _ ->
-            val yozuv = tekshirilmaganlar.find { it.id == ovozId }
-            if (yozuv != null) {
-                viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
-            }
-        },
-        onOvozniOchirish = { _ -> }
-    )
+        }
+
+        QarzEkran(
+            qarzlar = uiQarzlar,
+            tekshirilmaganOvozlar = uiOvozlar,
+            ovozHolatMatni = ovozHolatMatni,
+            onOvozBosildi = {
+                if (yozilmoqda) {
+                    viewModel.yozishniToxtatish()
+                } else {
+                    mikrofonSorash()
+                }
+            },
+            onQoldaQarzQoshish = { ism, summa, bolim, _ ->
+                val yozuv = tekshirilmaganlar.firstOrNull()
+                if (yozuv != null) {
+                    viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
+                }
+            },
+            onTolovQabulQilish = { id, summa ->
+                viewModel.tolovQoshish(id, summa.toDouble())
+            },
+            onQarzniOchirish = { _ -> },
+            onOvozniMatngaOtqazish = { ovozId, ism, summa, bolim, _ ->
+                val yozuv = tekshirilmaganlar.find { it.id == ovozId }
+                if (yozuv != null) {
+                    viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
+                }
+            },
+            onOvozniOchirish = { _ -> }
+        )
+    }
 }
