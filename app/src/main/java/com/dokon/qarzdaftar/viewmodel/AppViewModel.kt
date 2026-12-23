@@ -131,7 +131,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun tekshirilmaganniYangilash(yozuv: QarzYozuvi, ism: String, summa: Double, bolim: String) {
+    fun tekshirilmaganniYangilash(yozuv: QarzYozuvi, ism: String, summa: Double, izoh: String? = null) {
         viewModelScope.launch {
             val mavjudQarzdor = qarzDao.ismBoyichaTop(ism)
             val qarzdorId = mavjudQarzdor?.id ?: qarzDao.qarzdorQoshish(Qarzdor(ism = ism))
@@ -139,7 +139,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 yozuv.copy(
                     qarzdorId = qarzdorId,
                     summa = summa,
-                    bolim = bolim,
+                    mahsulotlar = izoh ?: yozuv.mahsulotlar,
+                    bolim = "QARZ",
                     qoldimiTekshirilmagan = false
                 )
             )
@@ -155,7 +156,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             qarzDao.yozuvQoshish(
                 QarzYozuvi(
                     qarzdorId = qarzdorId,
-                    summa = summa
+                    summa = summa,
+                    mahsulotlar = izoh,
+                    bolim = "QARZ"
                 )
             )
         }

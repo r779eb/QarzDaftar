@@ -475,7 +475,7 @@ private fun QoldaQarzDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val summa = summaMatn.toLongOrNull() ?: 0L
+                    val summa = (summaMatn.toLongOrNull() ?: 0L).coerceAtMost(qarz.qolganSumma)
                     if (ism.isNotBlank() && summa > 0L) {
                         onSaqlash(ism.trim(), summa, xona, izoh.trim())
                     }
@@ -517,7 +517,7 @@ private fun TolovQabulDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val summa = summaMatn.toLongOrNull() ?: 0L
+                    val summa = (summaMatn.toLongOrNull() ?: 0L).coerceAtMost(qarz.qolganSumma)
                     if (summa > 0L) onTasdiqlash(summa)
                 }
             ) {
@@ -613,7 +613,7 @@ private fun TekshirilmaganOvozlarDialog(
             confirmButton = {
                 Button(
                     onClick = {
-                        val summa = summaMatn.toLongOrNull() ?: 0L
+                        val summa = (summaMatn.toLongOrNull() ?: 0L).coerceAtMost(qarz.qolganSumma)
                         if (ism.isNotBlank() && summa > 0L) {
                             onTasdiqlash(joriyOvoz.id, ism.trim(), summa, "Oziq-ovqat", izoh.trim())
                             tahrirOvoz = null

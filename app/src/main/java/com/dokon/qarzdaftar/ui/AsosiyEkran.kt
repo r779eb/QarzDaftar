@@ -117,13 +117,24 @@ fun AsosiyEkran(
                 viewModel.tolovQoshish(id, summa.toDouble())
             },
             onQarzniOchirish = { _ -> },
-            onOvozniMatngaOtqazish = { ovozId, ism, summa, bolim, _ ->
+            onOvozniMatngaOtqazish = { ovozId, ism, summa, _, izoh ->
                 val yozuv = tekshirilmaganlar.find { it.id == ovozId }
                 if (yozuv != null) {
-                    viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
+                    viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), izoh.takeIf { it.isNotBlank() })
                 }
             },
             onOvozniOchirish = { _ -> }
         )
+
+        val joriyHolat = holat
+        if (joriyHolat is YozishHolati.Tasdiqlash) {
+            TasdiqlashDialog(
+                natija = joriyHolat.natija,
+                onSaqlash = { ism, summa, mahsulotlar, muddat, bolim ->
+                    viewModel.tasdiqlashniSaqlash(ism, summa, mahsulotlar, muddat, bolim, joriyHolat.audioFile)
+                },
+                onBekorQilish = { viewModel.tasdiqlashniBekorQilish(joriyHolat.audioFile) }
+            )
+        }
     }
 }
