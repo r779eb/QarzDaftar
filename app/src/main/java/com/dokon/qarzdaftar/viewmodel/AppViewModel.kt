@@ -161,8 +161,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             qarzDao.yozuvQoshish(
                 QarzYozuvi(
                     qarzdorId = qarzdorId,
-                    summa = summa,
-                    izoh = izoh
+                    summa = summa
                 )
             )
         }
