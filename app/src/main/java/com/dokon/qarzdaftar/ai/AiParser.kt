@@ -144,10 +144,25 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
     }
 
     suspend fun audioniToliqIshlash(audioFile: File): AiNatija {
-        val (matn, xato) = audioniMatngaOtkazish(audioFile)
-        if (matn == null) {
-            return AiNatija(muvaffaqiyatli = false, xato = xato ?: "STT xatosi")
+        val (matn, _) = audioniMatngaOtkazish(audioFile)
+        if (matn.isNullOrBlank()) {
+            return AiNatija(
+                muvaffaqiyatli = false,
+                matn = null,
+                bolim = "QARZ",
+                xato = null
+            )
         }
-        return matndanAjratish(matn)
+        val natija = matndanAjratish(matn)
+        return if (natija.muvaffaqiyatli) {
+            natija
+        } else {
+            AiNatija(
+                muvaffaqiyatli = false,
+                matn = matn,
+                bolim = natija.bolim,
+                xato = null
+            )
+        }
     }
 }

@@ -70,17 +70,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     _yozishHolati.value = YozishHolati.Tasdiqlash(natija, fayl)
                 } else {
                     ovozniBelgisizSaqlash(fayl, natija.matn)
-                    _yozishHolati.value = YozishHolati.Xato(
-                        natija.xato ?: "Ism yoki summani aniqlab bo'lmadi, qo'lda kiriting",
-                        fayl
-                    )
+                    _yozishHolati.value = YozishHolati.Tayyor
                 }
             } catch (e: Exception) {
                 ovozniBelgisizSaqlash(fayl, null)
-                _yozishHolati.value = YozishHolati.Xato(
-                    "Audioni tahlil qilishda xato: ${e.message ?: "noma'lum"}",
-                    fayl
-                )
+                _yozishHolati.value = YozishHolati.Tayyor
             }
         }
     }

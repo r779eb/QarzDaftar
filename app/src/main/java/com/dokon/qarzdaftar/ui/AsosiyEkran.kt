@@ -39,10 +39,9 @@ fun AsosiyEkran(
     }
 
     val yozilmoqda = holat is YozishHolati.Yozilmoqda
-    val ovozHolatMatni = when (val h = holat) {
+    val ovozHolatMatni = when (holat) {
         is YozishHolati.Yozilmoqda -> "Ovoz yozilmoqda... To'xtatishni bosing"
         is YozishHolati.Ishlanmoqda -> "Ovoz tahlil qilinmoqda..."
-        is YozishHolati.Xato -> h.sabab
         else -> null
     }
 
