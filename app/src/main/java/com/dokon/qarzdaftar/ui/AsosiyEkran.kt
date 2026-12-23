@@ -107,11 +107,12 @@ fun AsosiyEkran(
                     mikrofonSorash()
                 }
             },
-            onQoldaQarzQoshish = { ism, summa, bolim, _ ->
-                val yozuv = tekshirilmaganlar.firstOrNull()
-                if (yozuv != null) {
-                    viewModel.tekshirilmaganniYangilash(yozuv, ism, summa.toDouble(), bolim)
-                }
+            onQoldaQarzQoshish = { ism, summa, bolim, izoh ->
+                val qoshimchaIzoh = listOfNotNull(
+                    bolim.takeIf { it.isNotBlank() },
+                    izoh?.takeIf { it.isNotBlank() }
+                ).joinToString(" - ").ifBlank { null }
+                viewModel.qoldaQarzQoshish(ism, summa.toDouble(), qoshimchaIzoh)
             },
             onTolovQabulQilish = { id, summa ->
                 viewModel.tolovQoshish(id, summa.toDouble())

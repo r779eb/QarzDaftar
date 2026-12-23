@@ -152,6 +152,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun qoldaQarzQoshish(ism: String, summa: Double, izoh: String? = null) {
+        val tozaIsm = ism.trim()
+        if (tozaIsm.isEmpty() || summa <= 0.0) return
+        viewModelScope.launch {
+            val mavjud = qarzDao.ismBoyichaTop(tozaIsm)
+            val qarzdorId = mavjud?.id ?: qarzDao.qarzdorQoshish(Qarzdor(ism = tozaIsm))
+            qarzDao.yozuvQoshish(
+                QarzYozuvi(
+                    qarzdorId = qarzdorId,
+                    summa = summa,
+                    izoh = izoh
+                )
+            )
+        }
+    }
+
     fun holatniTozalash() {
         _yozishHolati.value = YozishHolati.Tayyor
     }
