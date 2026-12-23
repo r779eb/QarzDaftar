@@ -49,6 +49,12 @@ interface QarzDao {
 
     @Query("SELECT COALESCE(SUM(summa),0) FROM tolovlar WHERE sana BETWEEN :boshlanish AND :tugash")
     suspend fun bugungiQaytganQarz(boshlanish: Long, tugash: Long): Double
+
+    @Query("SELECT * FROM qarz_yozuvlari WHERE qoldimiTekshirilmagan = 0 AND audioPath IS NOT NULL")
+    suspend fun ovozliTasdiqlanganYozuvlar(): List<QarzYozuvi>
+
+    @Query("UPDATE qarz_yozuvlari SET audioPath = NULL WHERE id = :id")
+    suspend fun audioniOchirish(id: Long)
 }
 
 @Dao
