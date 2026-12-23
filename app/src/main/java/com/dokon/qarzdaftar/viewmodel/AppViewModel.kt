@@ -64,13 +64,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         _yozishHolati.value = YozishHolati.Ishlanmoqda
         viewModelScope.launch {
-            val natija = AiParser.audioniToliqIshlash(fayl)
-            if (natija.muvaffaqiyatli && !natija.ism.isNullOrBlank() && natija.summa != null && natija.summa > 0) {
-                _yozishHolati.value = YozishHolati.Tasdiqlash(natija, fayl)
-            } else {
-                ovozniBelgisizSaqlash(fayl, natija.matn)
+            try {
+                val natija = AiParser.audioniToliqIshlash(fayl)
+                if (natija.muvaffaqiyatli && !natija.ism.isNullOrBlank() && natija.summa != null && natija.summa > 0) {
+                    _yozishHolati.value = YozishHolati.Tasdiqlash(natija, fayl)
+                } else {
+                    ovozniBelgisizSaqlash(fayl, natija.matn)
+                    _yozishHolati.value = YozishHolati.Xato(
+                        natija.xato ?: "Ism yoki summani aniqlab bo'lmadi, qo'lda kiriting",
+                        fayl
+                    )
+                }
+            } catch (e: Exception) {
+                ovozniBelgisizSaqlash(fayl, null)
                 _yozishHolati.value = YozishHolati.Xato(
-                    natija.xato ?: "Ism yoki summani aniqlab bo'lmadi, qo'lda kiriting",
+                    "Audioni tahlil qilishda xato: ${e.message ?: "noma'lum"}",
                     fayl
                 )
             }

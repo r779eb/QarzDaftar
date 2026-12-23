@@ -24,50 +24,71 @@ class AudioRecorderManager(private val context: Context) {
     }
 
     fun yozishniBoshlash(): File {
+        bekorQilish()
+
         val papka = File(context.filesDir, "audio").apply { if (!exists()) mkdirs() }
         val vaqt = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val fayl = File(papka, "ovoz_$vaqt.m4a")
 
-        recorder = yangiRecorder().apply {
-            setAudioSource(MediaRecorder.AudioSource.MIC)
-            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            setAudioEncodingBitRate(96000)
-            setAudioSamplingRate(44100)
-            setOutputFile(fayl.absolutePath)
-            prepare()
-            start()
+        val mr = yangiRecorder()
+        try {
+            mr.apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setAudioChannels(1)
+                setAudioEncodingBitRate(64000)
+                setAudioSamplingRate(22050)
+                setOutputFile(fayl.absolutePath)
+                prepare()
+                start()
+            }
+            recorder = mr
+            joriyFayl = fayl
+            return fayl
+        } catch (e: Exception) {
+            try {
+                mr.release()
+            } catch (_: Exception) {
+            }
+            recorder = null
+            joriyFayl = null
+            throw e
         }
-        joriyFayl = fayl
-        return fayl
     }
 
     fun yozishniToxtatish(): File? {
+        val mr = recorder ?: return null
+        val fayl = joriyFayl
         return try {
-            recorder?.apply {
-                stop()
-                release()
-            }
-            recorder = null
-            joriyFayl
+            mr.stop()
+            mr.release()
+            if (fayl != null && fayl.exists() && fayl.length() > 0L) fayl else null
         } catch (e: Exception) {
-            recorder?.release()
-            recorder = null
+            try {
+                mr.release()
+            } catch (_: Exception) {
+            }
+            fayl?.delete()
             null
+        } finally {
+            recorder = null
+            joriyFayl = null
         }
     }
 
     fun bekorQilish() {
+        val mr = recorder
+        recorder = null
         try {
-            recorder?.apply {
-                stop()
-                release()
-            }
+            mr?.stop()
         } catch (_: Exception) {
-        } finally {
-            recorder = null
-            joriyFayl?.delete()
-            joriyFayl = null
         }
+        try {
+            mr?.release()
+        } catch (_: Exception) {
+        }
+        joriyFayl?.delete()
+        joriyFayl = null
     }
 }
