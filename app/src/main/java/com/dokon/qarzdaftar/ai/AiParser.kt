@@ -40,9 +40,14 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 }
 """
 
-    suspend fun audioniMatngaOtkazish(audioFile: File): Pair<String?, String?> = withContext(Dispatchers.IO) {
+    private data class SttNatija(val matn: String?, val xato: String?)
+
+    private suspend fun audioniMatngaOtkazish(audioFile: File): SttNatija = withContext(Dispatchers.IO) {
         if (BuildConfig.GROQ_API_KEY.isBlank()) {
-            return@withContext null to "GROQ_API_KEY bo'sh (APK kalitsiz yig'ilgan)"
+            return@withContext SttNatija(null, "GROQ_API_KEY bo'sh (GitHub Secret to'g'ri o'rnatilmagan)")
+        }
+        if (!audioFile.exists() || audioFile.length() == 0L) {
+            return@withContext SttNatija(null, "Audio fayl topilmadi yoki bo'sh")
         }
         try {
             val boundary = "----QarzDaftar${UUID.randomUUID()}"
@@ -68,7 +73,7 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 
             yozish("--$boundary\r\n")
             yozish("Content-Disposition: form-data; name=\"file\"; filename=\"${audioFile.name}\"\r\n")
-            yozish("Content-Type: audio/m4a\r\n\r\n")
+            yozish("Content-Type: audio/mp4\r\n\r\n")
             out.write(audioFile.readBytes())
             yozish("\r\n--$boundary--\r\n")
             out.flush()
@@ -76,17 +81,16 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
 
             val kod = conn.responseCode
             val oqiladigan = if (kod in 200..299) conn.inputStream else conn.errorStream
-            val javob = oqiladigan?.bufferedReader()?.use { it.readText() } ?: ""
+            val javob = oqiladigan.bufferedReader().use { it.readText() }
             conn.disconnect()
 
-            if (kod in 200..299) {
-                val matn = JSONObject(javob).optString("text").takeIf { it.isNotBlank() }
-                if (matn != null) matn to null else null to "Ovoz bo'sh qaytdi"
-            } else {
-                null to "STT xatosi ($kod): ${javob.take(80)}"
+            if (kod !in 200..299) {
+                return@withContext SttNatija(null, "STT API xatosi ($kod): ${javob.take(200)}")
             }
+            val matn = JSONObject(javob).optString("text").takeIf { it.isNotBlank() }
+            if (matn == null) SttNatija(null, "STT bo'sh matn qaytardi") else SttNatija(matn, null)
         } catch (e: Exception) {
-            null to "Tarmoq xatosi: ${e.message ?: e.javaClass.simpleName}"
+            SttNatija(null, "Tarmoq xatosi: ${e.javaClass.simpleName} ${e.message}")
         }
     }
 
@@ -118,7 +122,7 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
             conn.disconnect()
 
             if (kod !in 200..299) {
-                return@withContext AiNatija(muvaffaqiyatli = false, matn = matn, xato = "API xatosi: $kod")
+                return@withContext AiNatija(muvaffaqiyatli = false, matn = matn, xato = "AI API xatosi ($kod): ${javob.take(200)}")
             }
 
             val mazmun = JSONObject(javob)
@@ -139,30 +143,15 @@ Gapdan faqat quyidagi JSON formatida javob qaytar, boshqa hech narsa yozma:
                 bolim = ichkiJson.optString("bolim", "QARZ").takeIf { it.isNotBlank() } ?: "QARZ"
             )
         } catch (e: Exception) {
-            AiNatija(muvaffaqiyatli = false, matn = matn, xato = e.message)
+            AiNatija(muvaffaqiyatli = false, matn = matn, xato = "AI tahlil xatosi: ${e.javaClass.simpleName} ${e.message}")
         }
     }
 
     suspend fun audioniToliqIshlash(audioFile: File): AiNatija {
-        val (matn, _) = audioniMatngaOtkazish(audioFile)
-        if (matn.isNullOrBlank()) {
-            return AiNatija(
-                muvaffaqiyatli = false,
-                matn = null,
-                bolim = "QARZ",
-                xato = null
-            )
+        val stt = audioniMatngaOtkazish(audioFile)
+        if (stt.matn == null) {
+            return AiNatija(muvaffaqiyatli = false, xato = stt.xato ?: "Ovozni matnga o'tkazib bo'lmadi")
         }
-        val natija = matndanAjratish(matn)
-        return if (natija.muvaffaqiyatli) {
-            natija
-        } else {
-            AiNatija(
-                muvaffaqiyatli = false,
-                matn = matn,
-                bolim = natija.bolim,
-                xato = null
-            )
-        }
+        return matndanAjratish(stt.matn)
     }
 }
